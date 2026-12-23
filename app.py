@@ -5,7 +5,7 @@ import pandas as pd
 # -----------------------------------
 # Backend API URL
 # -----------------------------------
-BASE_URL = "http://127.0.0.1:8000"
+BASE_URL = "https://restaurant-menu-management-8f06.onrender.com"
 
 # -----------------------------------
 # Page Configuration
