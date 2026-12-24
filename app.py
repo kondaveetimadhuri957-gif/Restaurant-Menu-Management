@@ -16,6 +16,82 @@ st.set_page_config(
     layout="wide"
 )
 
+
+# -----------------------------------
+# Custom Dashboard Theme
+# -----------------------------------
+st.markdown("""
+<style>
+    .stApp {
+        background: #faf7f2;
+    }
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #2b1712 0%, #4a2418 100%);
+    }
+    [data-testid="stSidebar"] * {
+        color: #fff7ed;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label {
+        padding: 7px 10px;
+        border-radius: 9px;
+    }
+    .hero-title {
+        font-size: 38px;
+        font-weight: 800;
+        color: #3b2118;
+        line-height: 1.15;
+        margin-bottom: 5px;
+    }
+    .hero-subtitle {
+        color: #806b5d;
+        font-size: 16px;
+        margin-bottom: 18px;
+    }
+    .eyebrow {
+        color: #c65d35;
+        font-weight: 700;
+        letter-spacing: 2px;
+        font-size: 12px;
+        text-transform: uppercase;
+    }
+    .stat-card {
+        background: #ffffff;
+        border: 1px solid #f0e5d9;
+        border-radius: 16px;
+        padding: 18px 20px;
+        box-shadow: 0 5px 18px rgba(65, 37, 22, 0.06);
+        min-height: 116px;
+    }
+    .stat-label {
+        color: #88776b;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .stat-value {
+        color: #382219;
+        font-size: 30px;
+        font-weight: 800;
+        margin-top: 7px;
+    }
+    .section-heading {
+        color: #3b2118;
+        font-size: 23px;
+        font-weight: 750;
+        margin: 22px 0 10px 0;
+    }
+    div[data-testid="stMetric"] {
+        background: #fff;
+        border: 1px solid #f0e5d9;
+        padding: 15px;
+        border-radius: 14px;
+    }
+    div.stButton > button {
+        border-radius: 10px;
+        font-weight: 650;
+    }
+</style>
+""", unsafe_allow_html=True)
+
 # -----------------------------------
 # Common Functions
 # -----------------------------------
@@ -272,63 +348,165 @@ st.sidebar.caption("Restaurant Menu Management System")
 
 if page == "Dashboard":
 
-    st.title("🍽️ Restaurant Menu Management System")
-    st.write("Welcome! Manage your restaurant food menu easily.")
-
     menu = get_menu()
 
+    # Hero section
+    hero_col1, hero_col2 = st.columns([1.35, 1])
+
+    with hero_col1:
+        st.markdown('<div class="eyebrow">Restaurant overview</div>',
+                    unsafe_allow_html=True)
+        st.markdown('<div class="hero-title">Good food. Great management.</div>',
+                    unsafe_allow_html=True)
+        st.markdown(
+            '<div class="hero-subtitle">Your menu at a glance. Manage dishes, '
+            'availability and prices from one place.</div>',
+            unsafe_allow_html=True
+        )
+        st.markdown("### 🍽️ Welcome to your Restaurant Dashboard")
+        st.caption("A simple overview of your restaurant menu.")
+
+    with hero_col2:
+        st.image(
+            "https://images.unsplash.com/photo-1546069901-ba9599a7e63c"
+            "?auto=format&fit=crop&w=1100&q=85",
+            use_container_width=True
+        )
+
+    st.markdown('<div class="section-heading">📊 Menu performance</div>',
+                unsafe_allow_html=True)
+
+    # Calculate dashboard statistics
+    total_items = len(menu) if isinstance(menu, list) else 0
+
+    available_items = sum(
+        1 for item in menu
+        if item.get("availability") == "Available"
+    ) if isinstance(menu, list) else 0
+
+    unavailable_items = sum(
+        1 for item in menu
+        if item.get("availability") == "Not Available"
+    ) if isinstance(menu, list) else 0
+
+    veg_items = sum(
+        1 for item in menu
+        if item.get("food_type") == "Veg"
+    ) if isinstance(menu, list) else 0
+
+    nonveg_items = sum(
+        1 for item in menu
+        if item.get("food_type") == "Non-Veg"
+    ) if isinstance(menu, list) else 0
+
+    average_price = (
+        sum(float(item.get("price", 0)) for item in menu) / total_items
+        if total_items else 0
+    )
+
+    def dashboard_card(column, icon, label, value, note):
+        with column:
+            st.markdown(f"""
+                <div class="stat-card">
+                    <div class="stat-label">{icon} &nbsp; {label}</div>
+                    <div class="stat-value">{value}</div>
+                    <div style="color:#a18d80;font-size:12px;margin-top:5px;">
+                        {note}
+                    </div>
+                </div>
+            """, unsafe_allow_html=True)
+
+    row1 = st.columns(3)
+    dashboard_card(row1[0], "🍴", "TOTAL MENU ITEMS",
+                   total_items, "Items in your menu")
+    dashboard_card(row1[1], "🟢", "AVAILABLE",
+                   available_items, "Ready to serve")
+    dashboard_card(row1[2], "🔴", "UNAVAILABLE",
+                   unavailable_items, "Currently not available")
+
+    st.write("")
+    row2 = st.columns(3)
+    dashboard_card(row2[0], "🥬", "VEGETARIAN",
+                   veg_items, "Veg menu items")
+    dashboard_card(row2[1], "🍗", "NON-VEGETARIAN",
+                   nonveg_items, "Non-veg menu items")
+    dashboard_card(row2[2], "₹", "AVERAGE PRICE",
+                   f"₹{average_price:.2f}", "Average price per item")
+
+    # Category chart and food type breakdown
+    st.markdown('<div class="section-heading">📈 Menu insights</div>',
+                unsafe_allow_html=True)
+
     if menu:
-        total_items = len(menu)
+        category_counts = {}
+        for item in menu:
+            category = item.get("category", "Other")
+            category_counts[category] = category_counts.get(category, 0) + 1
 
-        available_items = sum(
-            1 for item in menu
-            if item.get("availability") == "Available"
+        chart_col, detail_col = st.columns([1.5, 1])
+
+        with chart_col:
+            st.markdown("**Items by category**")
+            st.bar_chart(category_counts, color="#D97745")
+
+        with detail_col:
+            st.markdown("**Food type split**")
+            st.progress(veg_items / total_items if total_items else 0)
+            st.caption(f"🥬 Vegetarian: {veg_items} ({veg_items / total_items:.0%})")
+            st.progress(nonveg_items / total_items if total_items else 0)
+            st.caption(
+                f"🍗 Non-vegetarian: {nonveg_items} "
+                f"({nonveg_items / total_items:.0%})"
+            )
+
+        # Recent menu cards with illustrative category images
+        st.markdown('<div class="section-heading">🍽️ Explore your menu</div>',
+                    unsafe_allow_html=True)
+        st.caption(
+            "Images are illustrative category photos. Your actual menu data "
+            "comes from the FastAPI backend."
         )
 
-        unavailable_items = sum(
-            1 for item in menu
-            if item.get("availability") == "Not Available"
-        )
+        category_images = {
+            "Starter": "https://images.unsplash.com/photo-1541014741259-de529411b96a?auto=format&fit=crop&w=700&q=80",
+            "Main Course": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=700&q=80",
+            "Dessert": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=80",
+            "Beverage": "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=700&q=80",
+            "Snacks": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=700&q=80"
+        }
 
-        veg_items = sum(
-            1 for item in menu
-            if item.get("food_type") == "Veg"
-        )
+        # Use safe fallback image URLs for categories without a valid photo URL
+        category_images["Dessert"] = "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=80"
+        category_images["Beverage"] = "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=700&q=80"
 
-        nonveg_items = sum(
-            1 for item in menu
-            if item.get("food_type") == "Non-Veg"
-        )
+        display_items = menu[:6]
+        cards = st.columns(3)
 
-        average_price = sum(
-            float(item.get("price", 0)) for item in menu
-        ) / total_items
+        for index, item in enumerate(display_items):
+            category = item.get("category", "Main Course")
+            image_url = category_images.get(
+                category,
+                "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=700&q=80"
+            )
+
+            with cards[index % 3]:
+                with st.container(border=True):
+                    st.image(image_url, use_container_width=True)
+                    st.markdown(f"**{item.get('item_name', 'Food item')}**")
+                    st.caption(
+                        f"{category} • {item.get('food_type', 'Food')}"
+                    )
+                    st.markdown(f"### ₹{item.get('price', 0)}")
+                    if item.get("availability") == "Available":
+                        st.success("Available")
+                    else:
+                        st.warning("Not available")
 
     else:
-        total_items = 0
-        available_items = 0
-        unavailable_items = 0
-        veg_items = 0
-        nonveg_items = 0
-        average_price = 0
-
-    st.subheader("Menu Summary")
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric("Total Items", total_items)
-    col2.metric("Available Items", available_items)
-    col3.metric("Unavailable Items", unavailable_items)
-
-    col4, col5, col6 = st.columns(3)
-
-    col4.metric("Vegetarian Items", veg_items)
-    col5.metric("Non-Vegetarian Items", nonveg_items)
-    col6.metric("Average Price", f"₹{average_price:.2f}")
+        st.info("Your menu is empty. Add your first food item from the sidebar.")
 
     st.divider()
-    st.subheader("Welcome to the Menu Dashboard")
-    st.write("Use the sidebar to view, search, add, update or delete food items.")
+    st.caption("Restaurant Menu Management System • Powered by Streamlit + FastAPI")
 
 
 # -----------------------------------
