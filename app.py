@@ -334,7 +334,8 @@ page = st.sidebar.radio(
         "View Food Item Details",
         "Add New Food Item",
         "Update Food Item",
-        "Delete Food Item"
+        "Delete Food Item",
+        "Book a Table"
     ]
 )
 
@@ -875,6 +876,86 @@ elif page == "Delete Food Item":
 
             else:
                 st.warning("Please confirm before deleting the item.")
+
+
+# -----------------------------------
+# 8. Book a Table
+# -----------------------------------
+elif page == "Book a Table":
+    st.markdown('<div class="hero-title">Book Your Table 🍽️</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="hero-subtitle">Reserve your table and enjoy a delicious dining experience.</div>',
+        unsafe_allow_html=True
+    )
+
+    st.info("Please enter your details below. Your reservation will be submitted to the restaurant.")
+
+    with st.form("table_booking_form"):
+        st.subheader("Customer Details")
+        c1, c2 = st.columns(2)
+        with c1:
+            customer_name = st.text_input("Full Name *", placeholder="Enter your name")
+            phone = st.text_input("Phone Number *", placeholder="Enter your phone number")
+        with c2:
+            email = st.text_input("Email Address", placeholder="Enter your email (optional)")
+            guests = st.number_input("Number of Guests *", min_value=1, max_value=20, value=2, step=1)
+
+        st.subheader("Reservation Details")
+        d1, d2 = st.columns(2)
+        with d1:
+            booking_date = st.date_input("Booking Date *", min_value=__import__("datetime").date.today())
+        with d2:
+            booking_time = st.selectbox(
+                "Booking Time *",
+                ["11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
+                 "18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00"]
+            )
+
+        special_request = st.text_area(
+            "Special Requests",
+            placeholder="Birthday celebration, preferred seating, food allergies, etc. (optional)"
+        )
+        submitted = st.form_submit_button("Confirm Table Booking", use_container_width=True)
+
+    if submitted:
+        if not customer_name.strip() or not phone.strip():
+            st.error("Please enter your name and phone number.")
+        elif not phone.strip().replace("+", "").replace("-", "").replace(" ", "").isdigit():
+            st.error("Please enter a valid phone number.")
+        else:
+            booking_data = {
+                "customer_name": customer_name.strip(),
+                "phone": phone.strip(),
+                "email": email.strip(),
+                "booking_date": booking_date.isoformat(),
+                "booking_time": booking_time,
+                "guests": int(guests),
+                "special_request": special_request.strip()
+            }
+            try:
+                response = requests.post(BASE_URL + "/bookings", json=booking_data, timeout=20)
+                if response.status_code in (200, 201):
+                    result = response.json() if response.content else {}
+                    st.success("Your table booking request was submitted successfully!")
+                    st.write("**Booking details**")
+                    st.write(f"Name: {customer_name}")
+                    st.write(f"Date: {booking_date}")
+                    st.write(f"Time: {booking_time}")
+                    st.write(f"Guests: {guests}")
+                    if result.get("message"):
+                        st.caption(result["message"])
+                elif response.status_code == 404:
+                    st.error("The booking API is not available yet. Add the POST /bookings endpoint to your FastAPI backend before using table reservations.")
+                else:
+                    try:
+                        detail = response.json().get("detail", response.text)
+                    except ValueError:
+                        detail = response.text
+                    st.error(f"Booking failed: {detail}")
+            except requests.exceptions.ConnectionError:
+                st.error("Cannot connect to the backend. Please check that your FastAPI server is running.")
+            except requests.exceptions.Timeout:
+                st.error("The booking request timed out. Please try again.")
 
 
 # -----------------------------------
