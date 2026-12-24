@@ -1,5 +1,7 @@
 fastapi
-uvicorn
+uvicorn[standard]
+sqlalchemy
+pydantic>=2.6
 streamlit
 requests
 pandas
