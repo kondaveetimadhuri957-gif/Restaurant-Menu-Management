@@ -10,7 +10,7 @@ st.set_page_config(
     layout="wide"
 )
 
-API = "http://127.0.0.1:8000"
+API = "https://restaurant-menu-management-1-oorh.onrender.com"
 
 # CUSTOM DESIGN
 st.markdown("""
